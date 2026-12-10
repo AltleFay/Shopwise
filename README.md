@@ -87,7 +87,7 @@ To add your language, copy `i18n/default.json`, translate the text (keep the `{{
 
 ## Ideas
 
-Have an idea for the mod? Post it in the Posts tab on the Nexus page.
+Have an idea for the mod? Post it in the Posts tab on the [Nexus page](https://www.nexusmods.com/stardewvalley/mods/56745).
 
 ## Building from source
 

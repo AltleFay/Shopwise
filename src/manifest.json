@@ -6,7 +6,7 @@
   "UniqueID": "AltleFayMG.Shopwise",
   "EntryDll": "Shopwise.dll",
   "MinimumApiVersion": "4.0.0",
-  "UpdateKeys": [],
+  "UpdateKeys": [ "Nexus:56745" ],
   "Dependencies": [
     {
       "UniqueID": "spacechase0.GenericModConfigMenu",
