@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 (first release)
+## 1.0.0 (first release)
 
 - Toolbar panel on top of every item shop list, drawn in the shop's own frame: a search box, Sort and Category drop-downs and a favourites star.
 - Search starts as soon as you type. It matches the item names on screen, in the game's language. While you type, letters are hidden from other mods' hotkeys.

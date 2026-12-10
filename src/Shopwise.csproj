@@ -3,7 +3,7 @@
   <PropertyGroup>
     <AssemblyName>Shopwise</AssemblyName>
     <RootNamespace>Shopwise</RootNamespace>
-    <Version>0.1.0</Version>
+    <Version>1.0.0</Version>
     <TargetFramework>net6.0</TargetFramework>
     <Nullable>enable</Nullable>
     <LangVersion>latest</LangVersion>

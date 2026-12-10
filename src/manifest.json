@@ -1,7 +1,7 @@
 {
   "Name": "Shopwise",
   "Author": "AltleFayMG",
-  "Version": "0.1.0",
+  "Version": "1.0.0",
   "Description": "Makes Item Shops easier to use: categories, search, favourites and bulk purchases.",
   "UniqueID": "AltleFayMG.Shopwise",
   "EntryDll": "Shopwise.dll",
