@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <AssemblyName>Shopwise</AssemblyName>
+    <RootNamespace>Shopwise</RootNamespace>
+    <Version>0.1.0</Version>
+    <TargetFramework>net6.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+
+    <!-- Pathoschild.Stardew.ModBuildConfig: finds the game, references SMAPI and Harmony,
+         and copies the built mod into Mods/Shopwise after each build. -->
+    <EnableHarmony>true</EnableHarmony>
+    <ModFolderName>Shopwise</ModFolderName>
+    <EnableModZip>true</EnableModZip>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Pathoschild.Stardew.ModBuildConfig" Version="4.*" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Remove="../tests/**" />
+    <None Update="i18n/**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>
