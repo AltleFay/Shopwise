@@ -1,0 +1,13 @@
+# Changelog
+
+## 0.1.0 (first release)
+
+- Toolbar panel on top of every item shop list, drawn in the shop's own frame: a search box, Sort and Category drop-downs and a favourites star.
+- Search starts as soon as you type. It matches the item names on screen, in the game's language. While you type, letters are hidden from other mods' hotkeys.
+- Sort by the shop's order, by name or by price, remembered per shop. The Category list only shows what the shop sells, with seeds split into crop seeds, tree saplings and flower seeds.
+- Favourite stars that follow the item into every shop, kept per player and per save.
+- Shift+click buys 5 and Ctrl+Shift+click buys 25. Right-click opens an amount picker with typing, the mouse wheel, Max, a live total and the limit that caps the amount. Items sold one at a time skip the picker.
+- Bought items go straight into the backpack. A full bag refuses the purchase with no charge.
+- A big purchase (25% of your gold and at least 500g by default) asks for confirmation first.
+- Controller support (untested).
+- Generic Mod Config Menu support, optional.
