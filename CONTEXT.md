@@ -9,7 +9,7 @@ Any screen where the player buys items from a shop's stock: counter shops (Pierr
 _Avoid_: shop UI, store, shop menu (too broad: also covers the animal, building and catalogue screens)
 
 **Furniture Storage**:
-A piece of furniture that stores items and shows them on the Item Shop screen, with tabs to filter them: the Dresser, or modded storage such as the Armory Cabinet. It is not an Item Shop, because taking and storing items costs nothing. Fish tanks and returned museum donations are not Furniture Storage.
+A piece of furniture that stores items and shows them on the Item Shop screen, with tabs to filter them: the Dresser, or modded storage such as the Armory Cabinet. It is not an Item Shop, because taking and storing items costs nothing. Fish tanks and the lost and found box are not Furniture Storage.
 _Avoid_: wardrobe, storage shop, chest
 
 **Dresser**:

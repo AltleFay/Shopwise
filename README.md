@@ -78,7 +78,7 @@ With Generic Mod Config Menu you can change all of these in-game. They also live
 - Made for Stardew Valley 1.6.15 and SMAPI 4.x. Tested on Linux with mouse and keyboard, alongside SVE, Ridgeside Village and a large mod list. Controller support and co-op are not tested yet.
 - Not compatible with Compact Searchable Shop Menu or Better Shop Menu. They rewrite the same screen. Install only one of them.
 - Selling stays vanilla. The new controls act on the shop's stock, never on your inventory.
-- The animal shop, the building screens, catalogues (Happy Home Designer owns those), fish tanks and returned museum donations are left alone.
+- The animal shop, the building screens, catalogues (Happy Home Designer owns those), fish tanks and the lost and found box are left alone.
 - Every purchase runs through the game's own purchase code, so stock sync, trade items and other mods that react to purchases keep working. Shopwise extends the vanilla shop screen instead of replacing it, so shop themes keep their look.
 - Shopwise only shows facts you could already see in a vanilla menu. It never shows owned counts, sell prices or gift tastes.
 - English only for now. The settings menu and every message live in `i18n/default.json`.
