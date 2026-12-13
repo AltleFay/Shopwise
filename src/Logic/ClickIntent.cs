@@ -1,7 +1,17 @@
+using System;
+
 namespace Shopwise.Logic;
 
 /// <summary>What a stock row click is configured to do.</summary>
 public enum ClickAction { Buy1, BulkPicker, ToggleFavourite, Nothing }
+
+/// <summary>Reads a configured click action.</summary>
+public static class ClickActions
+{
+    /// <summary>The named action, ignoring case, or <paramref name="fallback"/> when Shopwise doesn't know the name.</summary>
+    public static ClickAction Parse(string? value, ClickAction fallback) =>
+        Enum.TryParse(value, ignoreCase: true, out ClickAction action) && Enum.IsDefined(action) ? action : fallback;
+}
 
 /// <summary>The modifier keys held during a click. FavouriteHeld is the Favourite modifier.</summary>
 public record Modifiers(bool Shift, bool Ctrl, bool FavouriteHeld);

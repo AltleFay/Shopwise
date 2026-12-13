@@ -59,6 +59,11 @@ internal static class ShopMenuPatches
             postfix: new HarmonyMethod(typeof(ShopMenuPatches), nameof(UpdateSaleButtonNeighbors_Postfix)));
 
         harmony.Patch(
+            original: AccessTools.Method(typeof(ShopMenu), nameof(ShopMenu.applyTab)),
+            prefix: new HarmonyMethod(typeof(ShopMenuPatches), nameof(ApplyTab_Prefix)),
+            postfix: new HarmonyMethod(typeof(ShopMenuPatches), nameof(ApplyTab_Postfix)));
+
+        harmony.Patch(
             original: AccessTools.Method(typeof(ShopMenu), nameof(ShopMenu.gameWindowSizeChanged), new[] { typeof(Rectangle), typeof(Rectangle) }),
             postfix: new HarmonyMethod(typeof(ShopMenuPatches), nameof(GameWindowSizeChanged_Postfix)));
     }
@@ -76,6 +81,26 @@ internal static class ShopMenuPatches
         catch (Exception ex)
         {
             ModEntry.LogErrorOnce("Linking the toolbar for controller navigation", ex);
+        }
+    }
+
+    /*********
+    ** Storage Tabs
+    *********/
+    /// <summary>Remembers the scroll position, which vanilla's applyTab resets.</summary>
+    private static void ApplyTab_Prefix(ShopMenu __instance, out int __state) => __state = __instance.currentItemIndex;
+
+    /// <summary>Puts Shop Search, the sort and the favourites filter back over the tab's items.</summary>
+    private static void ApplyTab_Postfix(ShopMenu __instance, int __state)
+    {
+        try
+        {
+            if (Sessions.Get(__instance) is { Kind: ScreenKind.FurnitureStorage } session)
+                session.OnTabApplied(__state);
+        }
+        catch (Exception ex)
+        {
+            ModEntry.LogErrorOnce("Filtering a storage tab", ex);
         }
     }
 
@@ -276,14 +301,10 @@ internal static class ShopMenuPatches
         __state = null;
         try
         {
-            if (!ModEntry.Config.ShowHotkeyHints
-                || Sessions.Get(__instance) is null
-                || __instance.hoverText is not { Length: > 0 }
-                || __instance.hoveredItem is not { } item
-                || !__instance.forSale.Contains(item))
+            if (__instance.hoveredItem is not { } item || HintText.TooltipIgnoresText(item))
                 return;
 
-            string hints = HintText.Build(__instance, item);
+            string hints = HoveredRowHints(__instance);
             if (hints.Length == 0)
                 return;
 
@@ -294,6 +315,35 @@ internal static class ShopMenuPatches
         {
             ModEntry.LogErrorOnce("Building the hotkey hints", ex);
         }
+    }
+
+    /// <summary>The hotkey hints for the stock row whose tooltip is showing, or an empty string when there is none or hints are off.</summary>
+    private static string HoveredRowHints(ShopMenu menu) =>
+        ModEntry.Config.ShowHotkeyHints
+        && Sessions.Get(menu) is not null
+        && menu.hoverText is { Length: > 0 }
+        && menu.hoveredItem is { } item
+        && menu.forSale.Contains(item)
+            ? HintText.Build(menu, item)
+            : "";
+
+    /// <summary>
+    /// Draws the hints in a box of their own, just above the tooltip, for items whose tooltip
+    /// ignores added text. Vanilla draws the tooltip afterwards, so it covers the hints if they meet.
+    /// </summary>
+    private static void DrawSeparateHints(SpriteBatch b, ShopMenu menu)
+    {
+        if (menu.hoveredItem is not { } item || !HintText.TooltipIgnoresText(item))
+            return;
+        string hints = HoveredRowHints(menu);
+        if (hints.Length == 0)
+            return;
+
+        // drawHoverText puts a tooltip 32 px right of and below the cursor, and makes its box the text's height plus 32.
+        int height = (int)Game1.smallFont.MeasureString(hints).Y + 32;
+        int x = Game1.getOldMouseX() + 32;
+        int y = Math.Max(0, Game1.getOldMouseY() + 32 - height);
+        IClickableMenu.drawHoverText(b, hints, Game1.smallFont, overrideX: x, overrideY: y);
     }
 
     /// <summary>Restores the vanilla tooltip text even when vanilla draw threw, then lets that exception continue.</summary>
@@ -360,6 +410,7 @@ internal static class ShopMenuPatches
                     ToolbarRenderer.DrawPanel(b, session, underFrame: false);
                 ToolbarRenderer.Draw(b, session);
                 ToolbarRenderer.DrawRowStars(b, session);
+                DrawSeparateHints(b, menu);
             }
         }
         catch (Exception ex)
@@ -368,19 +419,30 @@ internal static class ShopMenuPatches
         }
     }
 
-    /// <summary>Fallback when the transpiler found no tooltip pass: draw the toolbar last, then the cursor again on top.</summary>
+    /// <summary>
+    /// Draws the toolbar's tooltip after vanilla's close button, which would cover it, then the
+    /// cursor again on top. When the transpiler found no tooltip pass, the toolbar is drawn here too.
+    /// </summary>
     private static void Draw_Postfix(ShopMenu __instance, SpriteBatch b)
     {
-        if (toolbarInjected || Sessions.Get(__instance) is null)
-            return;
         try
         {
-            DrawToolbar(__instance, b);
+            if (Sessions.Get(__instance) is not { } session)
+                return;
+
+            string? tooltip = ToolbarRenderer.HoverText(session);
+            if (toolbarInjected && string.IsNullOrEmpty(tooltip))
+                return;
+
+            if (!toolbarInjected)
+                DrawToolbar(__instance, b);
+            if (!string.IsNullOrEmpty(tooltip))
+                IClickableMenu.drawHoverText(b, tooltip, Game1.smallFont);
             __instance.drawMouse(b);
         }
         catch (Exception ex)
         {
-            ModEntry.LogErrorOnce("Drawing the toolbar (fallback)", ex);
+            ModEntry.LogErrorOnce("Drawing the toolbar's tooltip", ex);
         }
     }
 
@@ -401,7 +463,8 @@ internal static class ShopMenuPatches
 
             // The Bulk Purchase key opens the picker for the selected row: the snapped row on a
             // controller, else the hovered row (bag-free rows stay vanilla).
-            if (ModEntry.Config.BulkKey.JustPressed()
+            if (session.Kind == ScreenKind.ItemShop
+                && ModEntry.Config.BulkKey.JustPressed()
                 && session.TryGetSelectedRow(out ISalable? selected, out Rectangle row)
                 && !PurchaseService.IsBagFree(__instance, selected))
             {
@@ -482,7 +545,9 @@ internal static class ShopMenuPatches
                     session.ToggleFavourite(item);
                     return false;
                 }
-                return HandleRowClick(__instance, session, item, rightButton: false, x, y, ref claimed);
+                return session.Kind == ScreenKind.FurnitureStorage
+                    ? HandleStorageRowClick(__instance, session, item, rightButton: false, x, y, ref claimed)
+                    : HandleRowClick(__instance, session, item, rightButton: false, x, y, ref claimed);
             }
 
             // 3. Everything else: vanilla.
@@ -506,7 +571,9 @@ internal static class ShopMenuPatches
                 return true;
 
             if (TryGetRowItem(__instance, x, y, out ISalable? item))
-                return HandleRowClick(__instance, session, item, rightButton: true, x, y, ref claimed);
+                return session.Kind == ScreenKind.FurnitureStorage
+                    ? HandleStorageRowClick(__instance, session, item, rightButton: true, x, y, ref claimed)
+                    : HandleRowClick(__instance, session, item, rightButton: true, x, y, ref claimed);
 
             return true;
         }
@@ -565,7 +632,7 @@ internal static class ShopMenuPatches
             Ctrl: input.IsDown(SButton.LeftControl) || input.IsDown(SButton.RightControl),
             FavouriteHeld: input.IsDown(config.FavouriteModifier));
 
-        Intent intent = ClickIntentResolver.Resolve(rightButton, mods, config.LeftClickAction, config.RightClickAction);
+        Intent intent = ClickIntentResolver.Resolve(rightButton, mods, config.LeftClick(), config.RightClick());
         if ((intent is BuyIntent or OpenPickerIntent) && PurchaseService.IsBagFree(menu, item))
             return true;
 
@@ -586,6 +653,45 @@ internal static class ShopMenuPatches
                 break;
         }
         return false;
+    }
+
+    /// <summary>
+    /// Acts on a click on a Furniture Storage row. Either button takes the item through vanilla's own
+    /// click code, whatever the shop click actions are set to. Returns the prefix result, and sets
+    /// <paramref name="claimed"/>, as <see cref="HandleRowClick"/> does.
+    /// </summary>
+    private static bool HandleStorageRowClick(ShopMenu menu, ShopSession session, ISalable item, bool rightButton, int x, int y, ref bool claimed)
+    {
+        IInputHelper input = ModEntry.ModHelper.Input;
+        if (!rightButton && input.IsDown(ModEntry.Config.FavouriteModifier))
+        {
+            claimed = true;
+            Game1.playSound("smallSelect");
+            session.ToggleFavourite(item);
+            return false;
+        }
+
+        // Something is on the cursor already: vanilla knows what to do with it.
+        if (menu.heldItem is not null)
+            return true;
+
+        // Not item.CanBuyItem: with a full bag it shows the game's own message as well.
+        if (LimitsReader.Read(menu, item).FitInBag < 1)
+        {
+            claimed = true;
+            PurchaseService.RefuseBagFull();
+            return false;
+        }
+
+        // Vanilla's Shift+click works out an amount from the player's gold, so with 0g it refuses
+        // even a free item. Its right-click always takes one.
+        if (!rightButton && (input.IsDown(SButton.LeftShift) || input.IsDown(SButton.RightShift)))
+        {
+            claimed = true;
+            menu.receiveRightClick(x, y);
+            return false;
+        }
+        return true;
     }
 
     /// <summary>
@@ -636,9 +742,9 @@ internal static class ShopMenuPatches
         {
             OpenSortDropDown(menu, session, boxes.Sort);
         }
-        else if (boxes.Category.Contains(x, y))
+        else if (boxes.Category is { } category && category.Contains(x, y))
         {
-            OpenCategoryDropDown(menu, session, boxes.Category);
+            OpenCategoryDropDown(menu, session, category);
         }
         else if (boxes.Star.Contains(x, y))
         {
@@ -650,7 +756,7 @@ internal static class ShopMenuPatches
 
     private static void OpenSortDropDown(ShopMenu menu, ShopSession session, Box anchor)
     {
-        List<SortMode> modes = ControllerRules.SortModes.ToList();
+        List<SortMode> modes = ControllerRules.SortModes(session.Kind).ToList();
         string[] labels = modes.Select(ToolbarRenderer.SortLabel).ToArray();
         int selected = modes.IndexOf(session.Query.Sort);
         OpenDropDown(menu, anchor, labels, selected, row => session.SetSort(modes[row]));

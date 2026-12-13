@@ -25,16 +25,33 @@ public class ControllerRulesTests
     [Fact] public void EmptyListGivesZero() => Assert.Equal(0, ControllerRules.Step(0, 0, 1));
 
     [Fact]
-    public void SortModesListEveryModeInDropDownOrder() =>
-        Assert.Equal(new[] { SortMode.Default, SortMode.NameAsc, SortMode.PriceAsc, SortMode.PriceDesc }, ControllerRules.SortModes);
+    public void ItemShopSorts() =>
+        Assert.Equal(new[] { SortMode.Default, SortMode.NameAsc, SortMode.PriceAsc, SortMode.PriceDesc }, ControllerRules.SortModes(ScreenKind.ItemShop));
+
+    [Fact]
+    public void StorageSorts() =>
+        Assert.Equal(new[] { SortMode.Default, SortMode.NameAsc, SortMode.RecentlyStored }, ControllerRules.SortModes(ScreenKind.FurnitureStorage));
+
+    [Fact]
+    public void StorageSortWraps() =>
+        Assert.Equal(SortMode.Default, ControllerRules.NextSort(SortMode.RecentlyStored, ScreenKind.FurnitureStorage));
+
+    [Theory]
+    [InlineData("NameAsc", ScreenKind.FurnitureStorage, SortMode.NameAsc)]
+    [InlineData("PriceAsc", ScreenKind.FurnitureStorage, SortMode.Default)]
+    [InlineData("RecentlyStored", ScreenKind.ItemShop, SortMode.Default)]
+    [InlineData("nonsense", ScreenKind.ItemShop, SortMode.Default)]
+    [InlineData(null, ScreenKind.ItemShop, SortMode.Default)]
+    public void ReadSort_Matrix(string? saved, ScreenKind kind, SortMode expected) =>
+        Assert.Equal(expected, ControllerRules.ReadSort(saved, kind));
 
     [Fact]
     public void NextSortCyclesInDropDownOrder()
     {
-        Assert.Equal(SortMode.NameAsc, ControllerRules.NextSort(SortMode.Default));
-        Assert.Equal(SortMode.PriceAsc, ControllerRules.NextSort(SortMode.NameAsc));
-        Assert.Equal(SortMode.PriceDesc, ControllerRules.NextSort(SortMode.PriceAsc));
-        Assert.Equal(SortMode.Default, ControllerRules.NextSort(SortMode.PriceDesc));
+        Assert.Equal(SortMode.NameAsc, ControllerRules.NextSort(SortMode.Default, ScreenKind.ItemShop));
+        Assert.Equal(SortMode.PriceAsc, ControllerRules.NextSort(SortMode.NameAsc, ScreenKind.ItemShop));
+        Assert.Equal(SortMode.PriceDesc, ControllerRules.NextSort(SortMode.PriceAsc, ScreenKind.ItemShop));
+        Assert.Equal(SortMode.Default, ControllerRules.NextSort(SortMode.PriceDesc, ScreenKind.ItemShop));
     }
 
     [Fact] public void ControllerButtonsAlwaysAct() => Assert.True(ControllerRules.HandlesPress(true, true));

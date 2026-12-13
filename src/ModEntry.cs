@@ -66,8 +66,9 @@ public sealed class ModEntry : Mod
             if (e.NewMenu is ShopMenu shop && Sessions.Get(shop) is null)
             {
                 bool isStorageShop = Helper.Reflection.GetField<bool>(shop, "_isStorageShop").GetValue();
-                if (ShopEligibility.IsEligible(shop.ShopId, isStorageShop, shop.tabButtons?.Count ?? 0, shop.readOnly))
-                    Sessions.Open(shop);
+                ScreenKind kind = ShopEligibility.Classify(shop.ShopId, isStorageShop, shop.tabButtons?.Count ?? 0, shop.readOnly, Config.StorageToolbar);
+                if (kind != ScreenKind.None)
+                    Sessions.Open(shop, kind);
             }
         }
         catch (Exception ex)
@@ -116,13 +117,11 @@ public sealed class ModEntry : Mod
             }
             else if (button == config.ControllerCategoryPrev)
             {
-                Game1.playSound("shwip");
-                session.StepCategory(-1);
+                StepCategoryOrTab(session, -1);
             }
             else if (button == config.ControllerCategoryNext)
             {
-                Game1.playSound("shwip");
-                session.StepCategory(1);
+                StepCategoryOrTab(session, 1);
             }
             else if (button == config.ControllerSortNext)
             {
@@ -145,6 +144,18 @@ public sealed class ModEntry : Mod
         {
             LogErrorOnce("Handling a controller button in the shop", ex);
         }
+    }
+
+    /// <summary>The previous and next buttons step the Category in an Item Shop and the Storage Tab on Furniture Storage.</summary>
+    private static void StepCategoryOrTab(ShopSession session, int delta)
+    {
+        if (session.Kind == ScreenKind.FurnitureStorage)
+        {
+            session.StepTab(delta);
+            return;
+        }
+        Game1.playSound("shwip");
+        session.StepCategory(delta);
     }
 
     private void OnUpdateTicked(object? sender, UpdateTickedEventArgs e)

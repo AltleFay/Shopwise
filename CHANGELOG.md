@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.0
+
+- The toolbar now works on dressers and on modded storage furniture made with Furniture Framework, such as Armory Cabinet. It has search, sort and the favourites star, and the tabs on the left stay. You can turn it off in the settings.
+- Storage can be sorted by what you put away last.
+- Pointing at a dresser tab shows its name.
+- In storage, searching for a ring also finds combined rings that contain it. Each combination of rings has its own favourite star.
+- A full bag shows "Inventory full" when you take an item from storage.
+- Shift+click takes an item from storage even when you have no gold.
+- An unknown click action in `config.json` now falls back to the default, so it no longer stops the mod from loading.
+- The close button no longer covers the "Show favourites only" tooltip.
+
 ## 1.0.0 (first release)
 
 - Toolbar panel on top of every item shop list, drawn in the shop's own frame: a search box, Sort and Category drop-downs and a favourites star.

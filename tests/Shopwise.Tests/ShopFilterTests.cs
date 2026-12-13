@@ -22,4 +22,15 @@ public class ShopFilterTests
     [Fact] public void NameAscIgnoresCase() => Assert.Equal(new[] { 2, 3, 1, 0 }, ShopFilter.Apply(Rows, new("", null, false, SortMode.NameAsc), NoFav));
     [Fact] public void DefaultKeepsShopOrder() => Assert.Equal(new[] { 0, 1, 2, 3 }, ShopFilter.Apply(Rows, new("", null, false, SortMode.Default), NoFav));
     [Fact] public void CategoriesPresentUsesDisplayOrder() => Assert.Equal(new[] { "seeds.crop", "cat.-19", "recipes" }, ShopFilter.CategoriesPresent(Rows));
+
+    static readonly ShopRow[] Stored = {
+        new(0, "Combined Ring", 0, "a", "cat.-96", new[] { "Iridium Band", "Lucky Ring" }, 1),
+        new(1, "Iridium Band", 0, "b", "cat.-96", null, 0),
+        new(2, "Cowboy Hat", 0, "c", "cat.-95", null, 2),
+        new(3, "Unknown", 0, "d", "other"),
+    };
+
+    [Fact] public void SearchMatchesRingsInside() => Assert.Equal(new[] { 0, 1 }, ShopFilter.Apply(Stored, new("iridium", null, false, SortMode.Default), NoFav));
+    [Fact] public void SearchDoesNotSpanTwoInnerNames() => Assert.Empty(ShopFilter.Apply(Stored, new("band lucky", null, false, SortMode.Default), NoFav));
+    [Fact] public void RecentlyStoredPutsTheNewestFirst() => Assert.Equal(new[] { 2, 0, 1, 3 }, ShopFilter.Apply(Stored, new("", null, false, SortMode.RecentlyStored), NoFav));
 }

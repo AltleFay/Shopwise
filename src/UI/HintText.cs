@@ -5,6 +5,8 @@ using Shopwise.Logic;
 using StardewModdingAPI;
 using StardewValley;
 using StardewValley.Menus;
+using StardewValley.Objects;
+using StardewValley.Tools;
 
 namespace Shopwise.UI;
 
@@ -17,9 +19,17 @@ internal static class HintText
         ModConfig config = ModEntry.Config;
         bool gamepad = ShopSession.UsingGamepad;
         SButton favourite = gamepad ? config.ControllerFavourite : config.FavouriteModifier;
-        var lines = HotkeyHints.Build(config.LeftClickAction, config.RightClickAction, PurchaseService.IsBagFree(menu, item), config.BulkKey.IsBound, favourite != SButton.None, gamepad);
+        var lines = Sessions.Get(menu)?.Kind == ScreenKind.FurnitureStorage
+            ? HotkeyHints.BuildStorage(favourite != SButton.None, gamepad)
+            : HotkeyHints.Build(config.LeftClick(), config.RightClick(), PurchaseService.IsBagFree(menu, item), config.BulkKey.IsBound, favourite != SButton.None, gamepad);
         return string.Join("\n", lines.Select(line => Format(line, gamepad)));
     }
+
+    /// <summary>
+    /// True when the item draws its own description in a tooltip and ignores the text it is given
+    /// (the drawTooltip of Ring, Boots and MeleeWeapon), so hints added to that text never show.
+    /// </summary>
+    public static bool TooltipIgnoresText(ISalable item) => item is Ring or Boots or MeleeWeapon;
 
     private static string Format(HintLine line, bool gamepad)
     {

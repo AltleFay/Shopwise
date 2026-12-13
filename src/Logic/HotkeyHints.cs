@@ -7,7 +7,7 @@ namespace Shopwise.Logic;
 public enum HintInput { Click, ShiftClick, CtrlShiftClick, RightClick, FavouriteClick, BulkKeyPress, FavouriteButton }
 
 /// <summary>What the input does in a hotkey hint line.</summary>
-public enum HintAction { Buy1, Buy5, Buy25, Picker, Favourite }
+public enum HintAction { Buy1, Buy5, Buy25, Picker, Favourite, Take }
 
 /// <summary>One hotkey hint line: "Click: buy 1".</summary>
 public record HintLine(HintInput Input, HintAction Action);
@@ -15,6 +15,15 @@ public record HintLine(HintInput Input, HintAction Action);
 /// <summary>Works out which hotkey hint lines apply to a stock row from the configured click actions.</summary>
 public static class HotkeyHints
 {
+    /// <summary>The lines for a Furniture Storage row: a click always takes the item, whatever the shop click actions are.</summary>
+    public static IReadOnlyList<HintLine> BuildStorage(bool favouriteModBound, bool gamepad)
+    {
+        var lines = new List<HintLine> { new(HintInput.Click, HintAction.Take) };
+        if (favouriteModBound)
+            lines.Add(new HintLine(gamepad ? HintInput.FavouriteButton : HintInput.FavouriteClick, HintAction.Favourite));
+        return lines;
+    }
+
     /// <summary>
     /// The lines for a stock row, in display order. A Bag-free Purchase row keeps vanilla buying, so
     /// it only lists what Shopwise still does there: the Favourite toggles.

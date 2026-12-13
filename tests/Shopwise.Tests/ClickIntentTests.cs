@@ -40,4 +40,14 @@ public class ClickIntentTests
     [Fact]
     public void FavouriteHeldWithRightClickDoesNotToggle() =>
         Assert.NotEqual("Fav", Describe(ClickIntentResolver.Resolve(true, new(false, false, true), ClickAction.Buy1, ClickAction.BulkPicker)));
+
+    [Theory]
+    [InlineData("BulkPicker", ClickAction.BulkPicker)]
+    [InlineData("bulkpicker", ClickAction.BulkPicker)]
+    [InlineData("Buy7", ClickAction.Buy1)]
+    [InlineData("99", ClickAction.Buy1)]
+    [InlineData("", ClickAction.Buy1)]
+    [InlineData(null, ClickAction.Buy1)]
+    public void ParseFallsBackOnUnknownValues(string? value, ClickAction expected) =>
+        Assert.Equal(expected, ClickActions.Parse(value, ClickAction.Buy1));
 }

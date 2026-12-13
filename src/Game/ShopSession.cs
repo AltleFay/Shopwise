@@ -4,8 +4,10 @@ using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using Microsoft.Xna.Framework;
 using Shopwise.Logic;
+using StardewModdingAPI;
 using StardewValley;
 using StardewValley.Menus;
+using StardewValley.Objects;
 
 namespace Shopwise.Game;
 
@@ -33,6 +35,12 @@ internal sealed class ShopSession
     private List<ISalable>? appliedList;
     private int appliedStockCount = -1;
 
+    /// <summary>Vanilla's protected ShopMenu.currentTab.</summary>
+    private readonly IReflectedField<int> currentTab;
+
+    /// <summary>The Storage Tab the list was last built for, to tell a tab switch from a restock.</summary>
+    private int appliedTab;
+
     /// <summary>True when the player clicked into Shop Search while type-anywhere is off.</summary>
     private bool searchFocused;
 
@@ -45,9 +53,11 @@ internal sealed class ShopSession
     /// <summary>The toolbar control the controller last stood on, where Up from the top row returns to.</summary>
     private int lastToolbarSnapId = SearchSnapId;
 
-    public ShopSession(ShopMenu menu)
+    public ShopSession(ShopMenu menu, ScreenKind kind)
     {
         Menu = menu;
+        Kind = kind;
+        currentTab = ModEntry.ModHelper.Reflection.GetField<int>(menu, "currentTab");
         Query = new ShopQuery("", null, false, SortMode.Default);
         Favourites = new HashSet<string>();
         // Vanilla text box art, loaded as NumberSelectionMenu loads it; the constructor sets
@@ -59,13 +69,16 @@ internal sealed class ShopSession
         SearchBox.OnEnterPressed += _ => { };
         SearchBox.TitleText = ModEntry.ModHelper.Translation.Get("search.placeholder");
 
-        toolbarComponents = new[]
+        bool hasCategory = kind == ScreenKind.ItemShop;
+        var components = new List<ClickableComponent>
         {
             ToolbarComponent(SearchSnapId, "Search", left: -1, right: SortSnapId),
-            ToolbarComponent(SortSnapId, "Sort", left: SearchSnapId, right: CategorySnapId),
-            ToolbarComponent(CategorySnapId, "Category", left: SortSnapId, right: StarSnapId),
-            ToolbarComponent(StarSnapId, "Star", left: CategorySnapId, right: -1),
+            ToolbarComponent(SortSnapId, "Sort", left: SearchSnapId, right: hasCategory ? CategorySnapId : StarSnapId),
         };
+        if (hasCategory)
+            components.Add(ToolbarComponent(CategorySnapId, "Category", left: SortSnapId, right: StarSnapId));
+        components.Add(ToolbarComponent(StarSnapId, "Star", left: hasCategory ? CategorySnapId : SortSnapId, right: -1));
+        toolbarComponents = components.ToArray();
     }
 
     /// <summary>A toolbar snap target: Down goes to the top stock row. Its links never change, so vanilla may not rewrite them.</summary>
@@ -82,8 +95,14 @@ internal sealed class ShopSession
 
     public ShopMenu Menu { get; }
 
+    /// <summary>Whether this is an Item Shop or Furniture Storage.</summary>
+    public ScreenKind Kind { get; }
+
     /// <summary>The player is on a controller, by the test vanilla's TextBox uses before it opens the on-screen keyboard.</summary>
     public static bool UsingGamepad => Game1.options.gamepadControls && !Game1.lastCursorMotionWasMouse;
+
+    /// <summary>The selected Storage Tab's place in Menu.tabButtons.</summary>
+    public int CurrentTab => currentTab.GetValue();
 
     public ShopQuery Query { get; private set; }
 
@@ -113,7 +132,7 @@ internal sealed class ShopSession
             var key = (Menu.xPositionOnScreen, Menu.yPositionOnScreen, Menu.width);
             if (layout is null || key != layoutKey)
             {
-                layout = ToolbarLayout.Compute(key.Item1, key.Item2, key.Item3);
+                layout = ToolbarLayout.Compute(key.Item1, key.Item2, key.Item3, withCategory: Kind == ScreenKind.ItemShop);
                 layoutKey = key;
             }
             return layout;
@@ -124,10 +143,10 @@ internal sealed class ShopSession
     internal void Start()
     {
         Favourites.UnionWith(FavouriteCodec.Decode(ReadModData(FavouritesKey)));
-        SortMode sort = Enum.TryParse(ReadModData(SortKey), out SortMode saved) && Enum.IsDefined(saved) ? saved : SortMode.Default;
-        Query = new ShopQuery("", null, false, sort);
+        Query = new ShopQuery("", null, false, ControllerRules.ReadSort(ReadModData(SortKey), Kind));
         SyncSearchBoxBounds();
         SearchBox.Text = "";
+        appliedTab = CurrentTab;
         Refresh();
         SyncSnapComponents();
 
@@ -155,6 +174,22 @@ internal sealed class ShopSession
             : 0;
         Menu.updateSaleButtonNeighbors();
         ModEntry.ModHelper.Reflection.GetMethod(Menu, "setScrollBarToCurrentIndex").Invoke();
+    }
+
+    /// <summary>
+    /// Runs after vanilla's applyTab on Furniture Storage. Vanilla calls it for a tab switch and,
+    /// with the same tab, after the player stores an item. Both put the tab's unfiltered items in the
+    /// list and scroll to the top. A new tab starts at the top; otherwise the list goes back to
+    /// <paramref name="scrollBefore"/>.
+    /// </summary>
+    internal void OnTabApplied(int scrollBefore)
+    {
+        int tab = CurrentTab;
+        bool switched = tab != appliedTab;
+        appliedTab = tab;
+        if (!switched)
+            Menu.currentItemIndex = scrollBefore;
+        Refresh(keepScroll: !switched);
     }
 
     public void SetSearch(string search)
@@ -196,8 +231,16 @@ internal sealed class ShopSession
         SetCategory(next == 0 ? null : keys[next - 1]);
     }
 
+    /// <summary>Moves the Storage Tab by <paramref name="delta"/>, wrapping around. Vanilla switches the tab and plays its sound.</summary>
+    public void StepTab(int delta)
+    {
+        int count = Menu.tabButtons.Count;
+        if (count > 1)
+            Menu.switchTab(ControllerRules.Step(CurrentTab, count, delta));
+    }
+
     /// <summary>Moves to the next Sort, wrapping around, and remembers it.</summary>
-    public void CycleSort() => SetSort(ControllerRules.NextSort(Query.Sort));
+    public void CycleSort() => SetSort(ControllerRules.NextSort(Query.Sort, Kind));
 
     /// <summary>
     /// The stock row the player has selected: on a controller with snappy menus, the row the
@@ -364,10 +407,18 @@ internal sealed class ShopSession
     internal void SyncSnapComponents()
     {
         ToolbarBoxes boxes = Layout;
-        SetBounds(toolbarComponents[0], boxes.Search);
-        SetBounds(toolbarComponents[1], boxes.Sort);
-        SetBounds(toolbarComponents[2], boxes.Category);
-        SetBounds(toolbarComponents[3], boxes.Star);
+        foreach (ClickableComponent component in toolbarComponents)
+        {
+            Box? box = component.myID switch
+            {
+                SearchSnapId => boxes.Search,
+                SortSnapId => boxes.Sort,
+                CategorySnapId => boxes.Category,
+                _ => boxes.Star,
+            };
+            if (box is not null)
+                SetBounds(component, box);
+        }
 
         if (Menu.allClickableComponents is { } all && !all.Contains(toolbarComponents[0]))
             all.AddRange(toolbarComponents);
@@ -396,10 +447,19 @@ internal sealed class ShopSession
 
     private void Rebuild()
     {
-        stockOrder.Sync(Menu.itemPriceAndStock.Keys);
-        IReadOnlyList<ISalable> ordered = stockOrder.Ordered;
-        rows = ShopRows.Build(Menu, ordered);
-        CategoriesPresent = ShopFilter.CategoriesPresent(rows);
+        IReadOnlyList<ISalable> ordered;
+        if (Kind == ScreenKind.FurnitureStorage)
+        {
+            ordered = StoredItemsOnTab();
+            rows = ShopRows.Build(Menu, ordered, StoredIndexes());
+        }
+        else
+        {
+            stockOrder.Sync(Menu.itemPriceAndStock.Keys);
+            ordered = stockOrder.Ordered;
+            rows = ShopRows.Build(Menu, ordered);
+            CategoriesPresent = ShopFilter.CategoriesPresent(rows);
+        }
 
         IReadOnlyList<int> shown = ShopFilter.Apply(rows, Query, Favourites);
         List<ISalable> list = Menu.forSale;
@@ -408,6 +468,29 @@ internal sealed class ShopSession
 
         appliedList = list;
         appliedStockCount = Menu.itemPriceAndStock.Count;
+    }
+
+    /// <summary>The stored items the current Storage Tab shows, in the order vanilla sorted them.</summary>
+    private List<ISalable> StoredItemsOnTab()
+    {
+        int tab = CurrentTab;
+        Func<ISalable, bool>? filter = tab >= 0 && tab < Menu.tabButtons.Count ? Menu.tabButtons[tab].Filter : null;
+        return Menu.itemPriceAndStock.Keys.Where(item => filter is null || filter(item)).ToList();
+    }
+
+    /// <summary>Each stored item's place in the furniture, which adds new items at the end. Null when the menu doesn't say which furniture it shows.</summary>
+    private Dictionary<ISalable, int>? StoredIndexes()
+    {
+        if (Menu.source is not StorageFurniture furniture)
+            return null;
+
+        var indexes = new Dictionary<ISalable, int>(ReferenceEqualityComparer.Instance);
+        for (int i = 0; i < furniture.heldItems.Count; i++)
+        {
+            if (furniture.heldItems[i] is { } item)
+                indexes[item] = i;
+        }
+        return indexes;
     }
 
     private static int IndexOf(IReadOnlyList<string> list, string value)

@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using Shopwise.Logic;
 using StardewValley.Menus;
 
 namespace Shopwise.Game;
@@ -12,11 +13,11 @@ internal static class Sessions
     public static ShopSession? Get(ShopMenu menu) =>
         Table.TryGetValue(menu, out var session) ? session : null;
 
-    /// <summary>Starts a session for an eligible Item Shop.</summary>
-    internal static ShopSession Open(ShopMenu menu)
+    /// <summary>Starts a session for a menu that Shopwise extends as <paramref name="kind"/>.</summary>
+    internal static ShopSession Open(ShopMenu menu, ScreenKind kind)
     {
         // Start first: if it throws, the menu has no session and stays vanilla.
-        var session = new ShopSession(menu);
+        var session = new ShopSession(menu, kind);
         session.Start();
         Table.AddOrUpdate(menu, session);
         return session;

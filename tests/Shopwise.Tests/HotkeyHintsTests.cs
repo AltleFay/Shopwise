@@ -82,4 +82,19 @@ public class HotkeyHintsTests
         var lines = HotkeyHints.Build(ClickAction.Buy1, ClickAction.BulkPicker, bagFree: true, bulkKeyBound: true, gamepad: true);
         Assert.Equal(new[] { new HintLine(HintInput.FavouriteButton, HintAction.Favourite) }, lines);
     }
+
+    [Fact]
+    public void StorageRowsListTakeAndFavourite() => Assert.Equal(
+        new[] { new HintLine(HintInput.Click, HintAction.Take), new HintLine(HintInput.FavouriteClick, HintAction.Favourite) },
+        HotkeyHints.BuildStorage(favouriteModBound: true, gamepad: false));
+
+    [Fact]
+    public void StorageRowsOnAController() => Assert.Equal(
+        new[] { new HintLine(HintInput.Click, HintAction.Take), new HintLine(HintInput.FavouriteButton, HintAction.Favourite) },
+        HotkeyHints.BuildStorage(favouriteModBound: true, gamepad: true));
+
+    [Fact]
+    public void StorageRowsWithoutAFavouriteKey() => Assert.Equal(
+        new[] { new HintLine(HintInput.Click, HintAction.Take) },
+        HotkeyHints.BuildStorage(favouriteModBound: false, gamepad: false));
 }

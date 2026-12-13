@@ -17,6 +17,7 @@ A [SMAPI](https://smapi.io) mod for Stardew Valley 1.6. It makes shops faster to
 - Item tooltips can end with short hotkey hints for the current controls. They are off by default; turn them on in the config.
 - Controller support, including the search keyboard, the drop-downs, the picker and the confirm dialog. It is untested, since I don't own a controller; please report anything that doesn't work.
 - Recipes, Clint's tool upgrades and Marlon's item recovery work as in vanilla. Selling is untouched.
+- Dressers and modded storage furniture made with Furniture Framework, such as Armory Cabinet, get the toolbar too, with search, sort and the favourites star. The tabs on the left stay and show their names when you point at them. You can sort by what you put away last, and searching for a ring also finds combined rings that contain it. Favourites are shared with shops.
 
 ## Install
 
@@ -38,7 +39,8 @@ Defaults. The click actions and the keys can be changed in the settings.
 | Open the picker with a key | `BulkKey` (unbound by default), while hovering a row | the same setting, if bound to a controller button |
 | Search | Just type, or click the box | `Back`, or `A` on the search box |
 | Clear search, then close the shop | `Esc`, then `Esc` again | `B` closes the shop |
-| Previous or next category | Click the Category drop-down | `LB` and `RB` |
+| Previous or next category (tab in storage) | Click the Category drop-down, or the tab | `LB` and `RB` |
+| Take an item from storage | Left-click or right-click | `A` or `X` |
 | Next sort order | Click the Sort drop-down | Right stick click |
 | Favourites only | Click the star button | Left stick click |
 | Move to the toolbar | Mouse | D-pad up from the top row |
@@ -63,10 +65,11 @@ With Generic Mod Config Menu you can change all of these in-game. They also live
 | `ConfirmBigPurchases` | `true` | Ask before a Big Purchase. |
 | `ConfirmSharePercent` | `25` | A purchase counts as big when it costs at least this percent of the gold or trade items you hold. |
 | `ConfirmGoldFloor` | `500` | Gold purchases below this amount never ask. |
+| `StorageToolbar` | `true` | Show the toolbar on dressers and modded storage furniture. |
 | `ControllerFavourite` | `ControllerY` | Controller button that toggles a favourite. |
 | `ControllerSearch` | `ControllerBack` | Controller button that opens the search keyboard. |
-| `ControllerCategoryPrev` | `LeftShoulder` | Previous category. |
-| `ControllerCategoryNext` | `RightShoulder` | Next category. |
+| `ControllerCategoryPrev` | `LeftShoulder` | Previous category, or previous tab in storage. |
+| `ControllerCategoryNext` | `RightShoulder` | Next category, or next tab in storage. |
 | `ControllerSortNext` | `RightStick` | Next sort order. |
 | `ControllerFavouritesFilter` | `LeftStick` | Toggle the favourites-only filter. |
 
@@ -75,7 +78,7 @@ With Generic Mod Config Menu you can change all of these in-game. They also live
 - Made for Stardew Valley 1.6.15 and SMAPI 4.x. Tested on Linux with mouse and keyboard, alongside SVE, Ridgeside Village and a large mod list. Controller support and co-op are not tested yet.
 - Not compatible with Compact Searchable Shop Menu or Better Shop Menu. They rewrite the same screen. Install only one of them.
 - Selling stays vanilla. The new controls act on the shop's stock, never on your inventory.
-- The animal shop, the building screens, catalogues (Happy Home Designer owns those) and the Dresser are left alone.
+- The animal shop, the building screens, catalogues (Happy Home Designer owns those), fish tanks and returned museum donations are left alone.
 - Every purchase runs through the game's own purchase code, so stock sync, trade items and other mods that react to purchases keep working. Shopwise extends the vanilla shop screen instead of replacing it, so shop themes keep their look.
 - Shopwise only shows facts you could already see in a vanilla menu. It never shows owned counts, sell prices or gift tastes.
 - English only for now. The settings menu and every message live in `i18n/default.json`.

@@ -29,9 +29,9 @@ public enum ToolbarMode { Above, Edge }
 /// <param name="Bar">The strip that holds the controls. Clicks in it belong to the toolbar.</param>
 /// <param name="Search">The Shop Search text box (vanilla text box height).</param>
 /// <param name="Sort">The Sort drop-down, arrow button included.</param>
-/// <param name="Category">The Category drop-down, arrow button included.</param>
+/// <param name="Category">The Category drop-down, arrow button included, or null where Storage Tabs take its place.</param>
 /// <param name="Star">The favourites-filter toggle.</param>
-public record ToolbarBoxes(ToolbarMode Mode, Box? Panel, Box Bar, Box Search, Box Sort, Box Category, Box Star);
+public record ToolbarBoxes(ToolbarMode Mode, Box? Panel, Box Bar, Box Search, Box Sort, Box? Category, Box Star);
 
 /// <summary>Computes the toolbar geometry from the vanilla menu's position.</summary>
 public static class ToolbarLayout
@@ -79,8 +79,11 @@ public static class ToolbarLayout
     /// <summary>The smallest menu Y that leaves room for the panel above the list.</summary>
     public const int AboveMinMenuY = PanelHeight + ScreenMargin;
 
-    /// <summary>Lays out the toolbar for a menu at (menuX, menuY) that is menuWidth pixels wide.</summary>
-    public static ToolbarBoxes Compute(int menuX, int menuY, int menuWidth)
+    /// <summary>
+    /// Lays out the toolbar for a menu at (menuX, menuY) that is menuWidth pixels wide. Without
+    /// Category, Shop Search takes its space.
+    /// </summary>
+    public static ToolbarBoxes Compute(int menuX, int menuY, int menuWidth, bool withCategory = true)
     {
         int left = menuX + FrameInset + Padding;
         int right = menuX + menuWidth - CloseButtonClearance;
@@ -105,8 +108,8 @@ public static class ToolbarLayout
         int controlY = stripY + (SearchHeight - ControlHeight) / 2;
 
         int starX = bar.Right - StarSize;
-        int categoryX = starX - Gap - CategoryWidth;
-        int sortX = categoryX - Gap - SortWidth;
+        Box? category = withCategory ? new Box(starX - Gap - CategoryWidth, controlY, CategoryWidth, ControlHeight) : null;
+        int sortX = (category?.X ?? starX) - Gap - SortWidth;
         int searchWidth = Math.Max(0, sortX - Gap - left);
 
         return new ToolbarBoxes(
@@ -115,7 +118,7 @@ public static class ToolbarLayout
             bar,
             new Box(left, stripY, searchWidth, SearchHeight),
             new Box(sortX, controlY, SortWidth, ControlHeight),
-            new Box(categoryX, controlY, CategoryWidth, ControlHeight),
+            category,
             new Box(starX, controlY, StarSize, ControlHeight));
     }
 }

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using Shopwise.Logic;
 using StardewValley;
@@ -15,8 +16,12 @@ internal static class ShopRows
     /// </summary>
     private static readonly ConditionalWeakTable<ISalable, ItemFacts> FactsCache = new();
 
-    /// <summary>One row per item in <paramref name="ordered"/>. Each row's Index is the item's position in that list.</summary>
-    public static IReadOnlyList<ShopRow> Build(ShopMenu menu, IReadOnlyList<ISalable> ordered)
+    /// <summary>
+    /// One row per item in <paramref name="ordered"/>. Each row's Index is the item's position in
+    /// that list. For Furniture Storage, <paramref name="storedIndexes"/> gives each item's place
+    /// in the furniture, oldest first.
+    /// </summary>
+    public static IReadOnlyList<ShopRow> Build(ShopMenu menu, IReadOnlyList<ISalable> ordered, IReadOnlyDictionary<ISalable, int>? storedIndexes = null)
     {
         var rows = new List<ShopRow>(ordered.Count);
         for (int i = 0; i < ordered.Count; i++)
@@ -24,7 +29,9 @@ internal static class ShopRows
             ISalable item = ordered[i];
             int price = menu.itemPriceAndStock.TryGetValue(item, out var stock) ? stock.Price : item.salePrice();
             ItemFacts facts = FactsCache.GetValue(item, ItemFactsReader.Read);
-            rows.Add(new ShopRow(i, item.DisplayName, price, ItemFactsReader.FavouriteKey(item), Categories.Resolve(facts)));
+            IReadOnlyList<string> innerNames = ItemFactsReader.InnerRings(item).Select(ring => ring.DisplayName).ToList();
+            int storedIndex = storedIndexes is not null && storedIndexes.TryGetValue(item, out int stored) ? stored : -1;
+            rows.Add(new ShopRow(i, item.DisplayName, price, ItemFactsReader.FavouriteKey(item), Categories.Resolve(facts), innerNames, storedIndex));
         }
         return rows;
     }

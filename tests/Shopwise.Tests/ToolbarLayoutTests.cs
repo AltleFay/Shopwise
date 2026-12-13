@@ -8,12 +8,13 @@ public class ToolbarLayoutTests
     static void AssertChildrenValid(ToolbarBoxes boxes)
     {
         var bar = boxes.Bar;
+        var category = boxes.Category!;
 
         // Shop Search fills the strip's height; the 44 px controls are centred in it.
         Assert.Equal(bar.Y, boxes.Search.Y);
         Assert.Equal(48, boxes.Search.H);
         Assert.Equal(48, bar.H);
-        foreach (var control in new[] { boxes.Sort, boxes.Category, boxes.Star })
+        foreach (var control in new[] { boxes.Sort, category, boxes.Star })
         {
             Assert.Equal(44, control.H);
             Assert.Equal(bar.Y + 2, control.Y);
@@ -22,11 +23,11 @@ public class ToolbarLayoutTests
         // Left to right, with a 12 px gap between neighbours, filling the strip.
         Assert.Equal(bar.X, boxes.Search.X);
         Assert.Equal(boxes.Search.Right + 12, boxes.Sort.X);
-        Assert.Equal(boxes.Sort.Right + 12, boxes.Category.X);
-        Assert.Equal(boxes.Category.Right + 12, boxes.Star.X);
+        Assert.Equal(boxes.Sort.Right + 12, category.X);
+        Assert.Equal(category.Right + 12, boxes.Star.X);
         Assert.Equal(bar.Right, boxes.Star.Right);
         Assert.Equal(216, boxes.Sort.W);
-        Assert.Equal(280, boxes.Category.W);
+        Assert.Equal(280, category.W);
         Assert.Equal(44, boxes.Star.W);
     }
 
@@ -62,6 +63,16 @@ public class ToolbarLayoutTests
         Assert.Equal(new Box(800, 142, 280, 44), boxes.Category);
         Assert.Equal(new Box(1092, 142, 44, 44), boxes.Star);
         AssertChildrenValid(boxes);
+    }
+
+    [Fact]
+    public void WithoutCategorySearchTakesTheSpace()
+    {
+        var boxes = ToolbarLayout.Compute(100, 200, 1080, withCategory: false);
+        Assert.Null(boxes.Category);
+        Assert.Equal(new Box(128, 140, 724, 48), boxes.Search);
+        Assert.Equal(new Box(864, 142, 216, 44), boxes.Sort);
+        Assert.Equal(new Box(1092, 142, 44, 44), boxes.Star);
     }
 
     [Fact]

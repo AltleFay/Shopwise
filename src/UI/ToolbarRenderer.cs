@@ -33,7 +33,7 @@ internal static class ToolbarRenderer
         IClickableMenu.drawTextureBox(b, art.BoxTexture, art.BoxSource, panel.X, panel.Y, panel.W, height, Color.White, 4f, drawShadow: underFrame);
     }
 
-    /// <summary>Draws the toolbar controls, and the favourites toggle's tooltip while it is hovered.</summary>
+    /// <summary>Draws the toolbar controls. Their tooltips come later, from <see cref="HoverText"/>.</summary>
     public static void Draw(SpriteBatch b, ShopSession session)
     {
         ShopMenu menu = session.Menu;
@@ -49,13 +49,40 @@ internal static class ToolbarRenderer
 
         DrawDropDownButton(b, boxes.Sort, SortButtonLabel(session.Query.Sort), Active(boxes.Sort));
 
-        string category = session.Query.CategoryKey is { } key ? CategoryLabel(key) : I18n("category.all");
-        DrawDropDownButton(b, boxes.Category, category, Active(boxes.Category));
+        if (boxes.Category is { } categoryBox)
+        {
+            string category = session.Query.CategoryKey is { } key ? CategoryLabel(key) : I18n("category.all");
+            DrawDropDownButton(b, categoryBox, category, Active(categoryBox));
+        }
 
-        bool starHovered = Hovered(boxes.Star);
-        DrawStarToggle(b, boxes.Star, session.Query.FavouritesOnly, starHovered);
-        if (starHovered)
-            IClickableMenu.drawHoverText(b, I18n("toolbar.favouritesOnly"), Game1.smallFont);
+        DrawStarToggle(b, boxes.Star, session.Query.FavouritesOnly, Hovered(boxes.Star));
+    }
+
+    /// <summary>The tooltip for the favourites toggle or the Storage Tab under the cursor, or null when there is none or a popup is open.</summary>
+    public static string? HoverText(ShopSession session)
+    {
+        ShopMenu menu = session.Menu;
+        if (menu.GetChildMenu() is not null)
+            return null;
+
+        int mouseX = Game1.getOldMouseX();
+        int mouseY = Game1.getOldMouseY();
+        if (session.Layout.Star.Contains(mouseX, mouseY))
+            return I18n("toolbar.favouritesOnly");
+        return session.Kind == ScreenKind.FurnitureStorage
+            && menu.tabButtons.Find(tab => tab.containsPoint(mouseX, mouseY)) is { } hoveredTab
+                ? TabName(hoveredTab)
+                : null;
+    }
+
+    /// <summary>A Storage Tab's name: the text its mod gave it, else the name of the game's own icon, else null.</summary>
+    private static string? TabName(ShopMenu.ShopTabClickableTextureComponent tab)
+    {
+        if (!string.IsNullOrEmpty(tab.hoverText))
+            return tab.hoverText;
+        return ReferenceEquals(tab.texture, Game1.mouseCursors2) && StorageTabNames.KeyFor(tab.sourceRect.X, tab.sourceRect.Y) is { } key
+            ? I18n(key)
+            : null;
     }
 
     /// <summary>Where a row's Favourite star sits: the top right corner, above the price coin vanilla draws below it.</summary>

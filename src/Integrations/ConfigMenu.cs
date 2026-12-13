@@ -26,8 +26,8 @@ internal static class ConfigMenu
             L("config.typeAnywhere.name"), L("config.typeAnywhere.tooltip"));
 
         gmcm.AddSectionTitle(manifest, L("config.section.clicks"));
-        AddClickAction(gmcm, manifest, "leftClickAction", () => get().LeftClickAction, v => get().LeftClickAction = v, T);
-        AddClickAction(gmcm, manifest, "rightClickAction", () => get().RightClickAction, v => get().RightClickAction = v, T);
+        AddClickAction(gmcm, manifest, "leftClickAction", () => get().LeftClick(), v => get().LeftClickAction = v, T);
+        AddClickAction(gmcm, manifest, "rightClickAction", () => get().RightClick(), v => get().RightClickAction = v, T);
         gmcm.AddKeybind(manifest, () => get().FavouriteModifier, v => get().FavouriteModifier = v,
             L("config.favouriteModifier.name"), L("config.favouriteModifier.tooltip"));
         gmcm.AddKeybindList(manifest, () => get().BulkKey, v => get().BulkKey = v,
@@ -43,6 +43,10 @@ internal static class ConfigMenu
         gmcm.AddNumberOption(manifest, () => get().ConfirmGoldFloor, v => get().ConfirmGoldFloor = v,
             L("config.confirmGoldFloor.name"), L("config.confirmGoldFloor.tooltip"), min: 0, max: 1_000_000, interval: 100);
 
+        gmcm.AddSectionTitle(manifest, L("config.section.storage"));
+        gmcm.AddBoolOption(manifest, () => get().StorageToolbar, v => get().StorageToolbar = v,
+            L("config.storageToolbar.name"), L("config.storageToolbar.tooltip"));
+
         gmcm.AddSectionTitle(manifest, L("config.section.controller"));
         AddButton(gmcm, manifest, "controllerFavourite", () => get().ControllerFavourite, v => get().ControllerFavourite = v, T);
         AddButton(gmcm, manifest, "controllerSearch", () => get().ControllerSearch, v => get().ControllerSearch = v, T);
@@ -53,11 +57,11 @@ internal static class ConfigMenu
     }
 
     private static void AddClickAction(IGenericModConfigMenuApi gmcm, IManifest manifest, string property,
-        Func<ClickAction> getValue, Action<ClickAction> setValue, Func<string, string> t)
+        Func<ClickAction> getValue, Action<string> setValue, Func<string, string> t)
     {
         gmcm.AddTextOption(manifest,
             getValue: () => getValue().ToString(),
-            setValue: v => setValue(Enum.Parse<ClickAction>(v)),
+            setValue: setValue,
             name: () => t($"config.{property}.name"),
             tooltip: () => t($"config.{property}.tooltip"),
             allowedValues: Enum.GetNames<ClickAction>(),

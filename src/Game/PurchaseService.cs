@@ -194,13 +194,20 @@ internal static class PurchaseService
     {
         if (reason == LimitReason.BagFull)
         {
-            Game1.addHUDMessage(new HUDMessage(I18n("message.inventoryFull"), HUDMessage.error_type));
+            RefuseBagFull();
+            return;
         }
-        else if (unitPrice > 0)
-        {
-            // As vanilla does when a row click can't buy any.
+
+        // As vanilla does when a row click can't buy any.
+        if (unitPrice > 0)
             Game1.dayTimeMoneyBox.moneyShakeTimer = 1000;
-        }
+        Game1.playSound("cancel");
+    }
+
+    /// <summary>Tells the player the bag has no room.</summary>
+    public static void RefuseBagFull()
+    {
+        Game1.addHUDMessage(new HUDMessage(I18n("message.inventoryFull"), HUDMessage.error_type));
         Game1.playSound("cancel");
     }
 

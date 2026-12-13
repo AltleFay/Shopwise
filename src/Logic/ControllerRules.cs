@@ -1,15 +1,24 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Shopwise.Logic;
 
-/// <summary>Controller button rules for the Item Shop toolbar.</summary>
+/// <summary>Sort and controller button rules for the toolbar.</summary>
 public static class ControllerRules
 {
-    private static readonly SortMode[] Modes = Enum.GetValues<SortMode>();
+    private static readonly SortMode[] ItemShopModes = { SortMode.Default, SortMode.NameAsc, SortMode.PriceAsc, SortMode.PriceDesc };
 
-    /// <summary>Every Sort in drop-down order. The Sort drop-down and <see cref="NextSort"/> both use it.</summary>
-    public static IReadOnlyList<SortMode> SortModes => Modes;
+    /// <summary>Stored items have no price, and only storage knows when an item was put away.</summary>
+    private static readonly SortMode[] StorageModes = { SortMode.Default, SortMode.NameAsc, SortMode.RecentlyStored };
+
+    /// <summary>Every Sort the screen offers, in drop-down order. The Sort drop-down and <see cref="NextSort"/> both use it.</summary>
+    public static IReadOnlyList<SortMode> SortModes(ScreenKind kind) =>
+        kind == ScreenKind.FurnitureStorage ? StorageModes : ItemShopModes;
+
+    /// <summary>The saved Sort, or Default when it is missing, unknown or not offered on this screen.</summary>
+    public static SortMode ReadSort(string? saved, ScreenKind kind) =>
+        Enum.TryParse(saved, out SortMode sort) && SortModes(kind).Contains(sort) ? sort : SortMode.Default;
 
     /// <summary>
     /// Steps through a list of <paramref name="count"/> choices by <paramref name="delta"/>, wrapping
@@ -26,9 +35,10 @@ public static class ControllerRules
     }
 
     /// <summary>The Sort after <paramref name="current"/>, in drop-down order, wrapping from the last back to Default.</summary>
-    public static SortMode NextSort(SortMode current)
+    public static SortMode NextSort(SortMode current, ScreenKind kind)
     {
-        return Modes[Step(Array.IndexOf(Modes, current), Modes.Length, 1)];
+        List<SortMode> modes = SortModes(kind).ToList();
+        return modes[Step(modes.IndexOf(current), modes.Count, 1)];
     }
 
     /// <summary>

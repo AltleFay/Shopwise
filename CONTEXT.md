@@ -8,8 +8,16 @@ A Stardew Valley mod that makes Item Shops faster to use (search, categories, fa
 Any screen where the player buys items from a shop's stock: counter shops (Pierre, Clint, Willy, Krobus, expansion shops and so on), themed shops (Qi's gem shop, Desert Trader, Casino, JojaMart, Dwarf, Lost Items) and pop-up shops (Traveling Cart, Bookseller, festival stalls). Each keeps its own visual theme.
 _Avoid_: shop UI, store, shop menu (too broad: also covers the animal, building and catalogue screens)
 
+**Furniture Storage**:
+A piece of furniture that stores items and shows them on the Item Shop screen, with tabs to filter them: the Dresser, or modded storage such as the Armory Cabinet. It is not an Item Shop, because taking and storing items costs nothing. Fish tanks and returned museum donations are not Furniture Storage.
+_Avoid_: wardrobe, storage shop, chest
+
 **Dresser**:
-The player's clothing storage. It borrows the Item Shop screen but is not an Item Shop: nothing costs money and every item is one of a kind. It stays vanilla for now; Shop Search, sorting and a reworked category filter for it are planned for a later version, with no buying features.
+The game's own Furniture Storage, for hats, shirts, pants, boots and rings.
+
+**Storage Tab**:
+One of the icon tabs beside a Furniture Storage list, showing only the items of its kind, such as Hats or Swords. The furniture decides its own tabs, and the player views one at a time. Furniture Storage has Storage Tabs where an Item Shop has Categories.
+_Avoid_: category
 
 **Animal Shop**:
 Marnie's screen for buying farm animals. Out of scope for Shopwise; any rework would be a separate mod.
@@ -29,7 +37,7 @@ The group a shop item belongs to: the game's own item category, given a readable
 _Avoid_: tab, type, group
 
 **Shop Search**:
-The text the player types to narrow an Item Shop to items whose displayed name contains it. Typing anywhere in the shop goes into Shop Search. Shop Search, the Category filter and the favourites filter all narrow the list together.
+The text the player types to narrow an Item Shop or Furniture Storage to items whose displayed name contains it. A combined ring also matches on the names of the rings inside it. Typing anywhere on the screen goes into Shop Search. Shop Search, the Category or Storage Tab, and the favourites filter all narrow the list together.
 _Avoid_: find, filter box
 
 **Bulk Purchase**:
@@ -44,13 +52,14 @@ _Avoid_: expensive buy
 A shop entry that never enters the backpack: a recipe (learned on the spot), a tool upgrade, or the backpack upgrade. It behaves as in vanilla and ignores backpack space.
 
 **Favourite**:
-An item the player has starred. A Favourite belongs to the item, not to one shop: it shows as starred in every Item Shop that sells it. Each player has their own Favourites, kept per save file.
+An item the player has starred. A Favourite belongs to the item, not to one shop: it shows as starred in every Item Shop that sells it and all Furniture Storage that holds it. Copies of an item share one star, whatever their dye colour. A combined ring counts as its own item for each combination of rings inside it. Each player has their own Favourites, kept per save file.
 _Avoid_: pin, bookmark, starred list
 
 ## Relationships
 
 - Shopwise never shows anything that is not **Known Info**
 - Every shop item has exactly one **Category**; a filter shows one **Category** or all of them
+- **Furniture Storage** has one or more **Storage Tabs** and no **Categories**
 - A player has zero or more **Favourites** per save; the favourites filter shows only those, alone or together with a **Category**
 - Gift tastes would count as **Known Info** only for tastes the farmer has already discovered
 
