@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1
+
+- On a controller with snappy menus off, the favourite button now stars the item under the cursor when the zoom level and the UI scale differ. It used to star another row or do nothing.
+
 ## 1.1.0
 
 - The toolbar now works on dressers and on modded storage furniture made with Furniture Framework, such as Armory Cabinet. It has search, sort and the favourites star, and the tabs on the left stay. You can turn it off in the settings.

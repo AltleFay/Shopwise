@@ -266,7 +266,9 @@ internal sealed class ShopSession
         }
         else
         {
-            int x = Game1.getMouseX(), y = Game1.getMouseY();
+            // SMAPI raises input events outside the game's UI mode, where the default is world zoom
+            // coordinates. Rows are laid out in UI coordinates, so ask for those.
+            int x = Game1.getMouseX(ui_scale: true), y = Game1.getMouseY(ui_scale: true);
             k = Menu.forSaleButtons.FindIndex(button => button.containsPoint(x, y));
         }
 
